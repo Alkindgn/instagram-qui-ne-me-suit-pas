@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qui ne me suit pas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* VOICE: utilitaire, net, rassurant (tout reste en local)
+   IDEA: un registre de pointage, deux colonnes qu'on rapproche
+   PICTURE: la liste elle-même, grande, sous la zone de dépôt
+   COLOUR and TYPE: blanc, encre quasi noire, corail vif en accent ; Inter Tight + Inter
+   LAYOUT: titre sobre, dépôt, compteurs en onglets, liste filtrable */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--panel:light-dark(#f4f4f5,#1c1c20);--line:light-dark(#e4e4e7,#2c2c32);--ink:light-dark(#18181b,#f4f4f5);--mute:light-dark(#62626b,#a1a1aa);--acc:light-dark(#e5484d,#ff6369);--accbg:light-dark(#feecec,#3a1416);--ok:light-dark(#1f7a4d,#4cc38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1{font:650 clamp(30px,5vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:62ch;margin:0 0 24px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;background:var(--panel);transition:border-color .15s,background .15s;cursor:pointer}
+.drop.over{border-color:var(--acc);background:var(--accbg)}
+.drop strong{display:block;font-size:17px;margin-bottom:4px}
+.drop span{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:500 15px/1 Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.status{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.status b{color:var(--ink)}
+.err{color:var(--acc)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0 16px}
+.tab{text-align:left;padding:14px 16px;min-height:auto;display:block;border-radius:14px}
+.tab .n{display:block;font:650 clamp(26px,4vw,36px)/1.1 "Inter Tight",sans-serif}
+.tab .l{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.3}
+.tab[aria-selected=true]{border:2px solid var(--acc);background:var(--accbg)}
+.tab[aria-selected=true] .n{color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 220px;font:16px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tools select{font:15px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 15px Inter;color:#fff}
+.who{flex:1}
+.who a{color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.who a:hover{text-decoration:underline}
+.who small{display:block;color:var(--mute);font-size:13px}
+.list li.done .who a{color:var(--mute);text-decoration:line-through}
+.chk{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.empty{padding:28px 4px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+details{margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+details ol{padding-left:1.3em;max-width:70ch}
+details li{margin:6px 0}
+.hide{display:none}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.side{display:flex;flex-direction:column;gap:8px}
+.drop.small{padding:18px 14px}
+textarea{font:15px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;width:100%}
+textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mini{margin:0;font-size:13px;color:var(--mute);min-height:1.2em}
+.or{margin:32px 0 10px;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.duo{grid-template-columns:1fr}}
+.auto{background:var(--panel);border-radius:16px;padding:20px clamp(16px,3vw,28px);margin-bottom:8px}
+.auto h2{font:650 22px/1.2 "Inter Tight",sans-serif;margin:0 0 8px}
+.steps{padding-left:1.3em;margin:0 0 14px;max-width:72ch}.steps li{margin:6px 0}
+.auto .mini{margin-top:12px}
+@media(max-width:600px){.tabs{grid-template-columns:1fr}.tab{display:flex;align-items:baseline;gap:12px}.tab .l{margin:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Qui je suis sans retour sur Instagram</h1>
+  <p class="lead">Trois façons d'obtenir la liste : le favori automatique, les fichiers de ton extension, ou l'export officiel d'Instagram. Tout reste dans ton navigateur.</p>
+
+  <section class="auto">
+    <h2>Extraction automatique, sans export</h2>
+    <ol class="steps">
+      <li>Clique sur <b>Copier le favori</b>, puis crée un favori dans ton navigateur (Ctrl+D ou clic droit sur la barre des favoris → Ajouter une page) et colle le code dans le champ <b>URL</b>. Nom conseillé : « Qui ne me suit pas ».</li>
+      <li>Ouvre <a href="https://www.instagram.com/" target="_blank" rel="noopener">instagram.com</a>, connecté à ton compte.</li>
+      <li>Clique sur le favori. Le script lit tes abonnés et abonnements, puis affiche par-dessus Instagram la liste de ceux qui ne te suivent pas, avec liens et boutons de copie.</li>
+    </ol>
+    <div class="row">
+      <button id="copyBm" type="button" class="pri">Copier le favori</button>
+      <button id="copyCon" type="button">Copier le script (console F12)</button>
+    </div>
+    <p class="mini">Le script lit seulement : il ne désabonne personne et n'envoie rien ailleurs qu'à Instagram. Il fait une pause entre chaque page (environ 50 comptes) pour éviter les blocages, donc comptez ~1 min pour 1 500 comptes. Méthode non officielle : Instagram peut la casser en changeant son site.</p>
+  </section>
+
+  <p class="or">Tu as déjà une liste exportée par une extension ? Dépose-la ici :</p>
+  <div class="duo">
+    <div class="side">
+      <label class="drop small" id="dropA" for="fileA"><strong>Mes abonnés</strong><span>ceux qui me suivent · .csv, .json, .txt</span></label>
+      <input id="fileA" type="file" accept=".csv,.json,.txt,.tsv" class="hide">
+      <textarea id="txtA" rows="5" placeholder="…ou colle la liste ici (un pseudo par ligne, ou le contenu du CSV)" aria-label="Liste de mes abonnés"></textarea>
+      <p class="mini" id="infoA"></p>
+    </div>
+    <div class="side">
+      <label class="drop small" id="dropB" for="fileB"><strong>Mes abonnements</strong><span>ceux que je suis · .csv, .json, .txt</span></label>
+      <input id="fileB" type="file" accept=".csv,.json,.txt,.tsv" class="hide">
+      <textarea id="txtB" rows="5" placeholder="…ou colle la liste ici (un pseudo par ligne, ou le contenu du CSV)" aria-label="Liste de mes abonnements"></textarea>
+      <p class="mini" id="infoB"></p>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px"><button id="cmp" type="button" class="pri">Comparer les deux listes</button></div>
+
+  <p class="or">Pas d'extension sous la main ? Dépose l'export officiel Instagram (.zip, .json ou .html) :</p>
+  <label class="drop" id="drop" for="file">
+    <strong>Export officiel Instagram</strong>
+    <span>.zip entier ou fichiers followers_1 et following</span>
+  </label>
+  <input id="file" type="file" multiple accept=".zip,.json,.html" class="hide">
+  <div class="row" style="margin-top:12px">
+    <button id="demo" type="button">Essayer avec un exemple</button>
+    <button id="reset" type="button" class="hide">Recommencer</button>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <section id="res" class="hide">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-k="notBack" aria-selected="true"><span class="n" id="c-notBack">0</span><span class="l">Tu les suis, ils ne te suivent pas</span></button>
+      <button class="tab" role="tab" data-k="fans" aria-selected="false"><span class="n" id="c-fans">0</span><span class="l">Ils te suivent, tu ne les suis pas</span></button>
+      <button class="tab" role="tab" data-k="mutual" aria-selected="false"><span class="n" id="c-mutual">0</span><span class="l">Abonnements mutuels</span></button>
+    </div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Rechercher un compte…" aria-label="Rechercher un compte">
+      <select id="sort" aria-label="Trier">
+        <option value="az">A → Z</option>
+        <option value="new">Suivi récemment</option>
+        <option value="old">Suivi depuis longtemps</option>
+      </select>
+      <button id="copy" type="button">Copier la liste</button>
+      <button id="hideDone" type="button" aria-pressed="false">Masquer les cochés</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="note" id="note"></p>
+  </section>
+
+  <details>
+    <summary>Comment récupérer mon export Instagram</summary>
+    <ol>
+      <li>Dans l'app : Profil → menu ☰ → <b>Espace Comptes</b> → <b>Vos informations et autorisations</b> → <b>Télécharger vos informations</b>.</li>
+      <li>Choisis <b>Télécharger ou transférer des informations</b>, ton compte Instagram, puis <b>Certaines de vos informations</b>.</li>
+      <li>Coche uniquement <b>Followers et suivis</b> (Connexions), puis <b>Télécharger sur l'appareil</b>.</li>
+      <li>Période : <b>Depuis le début</b>. Format : <b>JSON</b> (le HTML marche aussi). Lance la demande.</li>
+      <li>Instagram t'envoie un lien par mail (quelques minutes à quelques heures). Télécharge le .zip et dépose-le ici.</li>
+    </ol>
+    <p class="note">Les comptes supprimés ou désactivés peuvent apparaître comme « ne te suivant pas ». Les libellés du menu peuvent légèrement varier selon la version de l'app.</p>
+  </details>
+</div>
+
+<script type="text/plain" id="igscript">
+(async () => {
+  if (!/(^|\.)instagram\.com$/.test(location.hostname)) { alert("Ouvre instagram.com (connecté à ton compte) puis clique à nouveau sur le favori."); return; }
+  const id = (document.cookie.match(/ds_user_id=(\d+)/) || [])[1];
+  if (!id) { alert("Connecte-toi à Instagram puis relance."); return; }
+  const H = { "X-IG-App-ID": "936619743392459", "X-Requested-With": "XMLHttpRequest" };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  document.getElementById("qnms")?.remove();
+  const box = document.createElement("div");
+  box.id = "qnms";
+  box.style.cssText = "position:fixed;inset:4vh auto auto 50%;transform:translateX(-50%);width:min(560px,94vw);max-height:92vh;overflow:auto;z-index:999999;background:#fff;color:#18181b;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);font:15px/1.5 system-ui,sans-serif;padding:20px";
+  document.body.appendChild(box);
+  const say = h => { box.innerHTML = '<button id="qx" style="float:right;border:0;background:none;font-size:22px;cursor:pointer">×</button>' + h; box.querySelector("#qx").onclick = () => box.remove(); };
+  let stop = false;
+  const get = async (kind, label) => {
+    const out = new Map(); let max = "";
+    do {
+      if (stop || !document.body.contains(box)) throw new Error("Arrêté.");
+      const r = await fetch("/api/v1/friendships/" + id + "/" + kind + "/?count=50" + (max ? "&max_id=" + encodeURIComponent(max) : ""), { headers: H, credentials: "include" });
+      if (r.status === 429) { say("<b>Instagram demande une pause</b><br>Reprise dans 60 s…"); await sleep(60000); continue; }
+      if (!r.ok) throw new Error(label + " : erreur " + r.status);
+      const j = await r.json();
+      for (const u of j.users || []) out.set(u.username, u.full_name || "");
+      max = j.next_max_id || "";
+      say("<b>Lecture de tes " + label + "…</b><br>" + out.size + " comptes récupérés");
+      await sleep(1000 + Math.random() * 1000);
+    } while (max);
+    return out;
+  };
+  try {
+    const followers = await get("followers", "abonnés");
+    const following = await get("following", "abonnements");
+    const not = [...following.keys()].filter(u => !followers.has(u)).sort();
+    const copy = (txt, b) => navigator.clipboard.writeText(txt).then(() => { b.textContent = "Copié !"; });
+    say('<h2 style="margin:0 0 4px;font-size:22px">' + not.length + " ne te suivent pas</h2>" +
+      '<p style="margin:0 0 12px;color:#62626b">' + followers.size + " abonnés · " + following.size + " abonnements</p>" +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
+      ["Copier la liste", "Copier mes abonnés", "Copier mes abonnements"].map((t, i) => '<button data-i="' + i + '" style="padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:' + (i ? "#fff" : "#e5484d;color:#fff") + ';cursor:pointer">' + t + "</button>").join("") + "</div>" +
+      '<ol style="margin:0;padding-left:1.6em">' + not.map(u => '<li style="padding:3px 0"><a href="/' + encodeURIComponent(u) + '/" target="_blank" style="color:#18181b;font-weight:600">@' + esc(u) + "</a> " + (following.get(u) ? '<span style="color:#62626b">' + esc(following.get(u)) + "</span>" : "") + "</li>").join("") + "</ol>");
+    const lists = [not, [...followers.keys()], [...following.keys()]];
+    box.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => copy(lists[b.dataset.i].join("\n"), b));
+  } catch (e) {
+    say("<b>Échec</b><br>" + esc(e.message) + "<br><small>Recharge Instagram, vérifie que tu es connecté, puis réessaie dans quelques minutes.</small>");
+  }
+})();
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const igCode = document.getElementById('igscript').textContent.trim();
+const copyBtn = (sel, txt, label) => $(sel).addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copié !'; }
+  catch(err) { e.target.textContent = 'Copie refusée'; }
+  setTimeout(() => e.target.textContent = label, 1800);
+});
+copyBtn('#copyBm', 'javascript:' + encodeURIComponent(igCode.replace(/\n\s*/g, ' ')), 'Copier le favori');
+copyBtn('#copyCon', igCode, 'Copier le script (console F12)');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let followers = new Map(), following = new Map(), cur = 'notBack', hideDone = false, sets = {};
+let done = {};
+try { done = JSON.parse(localStorage.getItem('ig-done') || '{}'); } catch(e) {}
+const saveDone = () => { try { localStorage.setItem('ig-done', JSON.stringify(done)); } catch(e) {} };
+
+const userFromHref = h => {
+  if (!h) return '';
+  const m = String(h).match(/instagram\.com\/(?:_u\/)?([A-Za-z0-9._]+)/);
+  return m && !['accounts','explore','p','reel','stories'].includes(m[1]) ? m[1] : '';
+};
+const entryUser = e => {
+  const d = (e.string_list_data && e.string_list_data[0]) || {};
+  return { u: (d.value || e.title || userFromHref(d.href) || '').trim().toLowerCase(), t: d.timestamp || 0 };
+};
+const add = (map, arr) => { let n = 0; for (const e of arr || []) { const r = entryUser(e); if (r.u) { map.set(r.u, r.t); n++; } } return n; };
+
+function parseJSON(name, text) {
+  let data; try { data = JSON.parse(text); } catch(e) { return 0; }
+  if (Array.isArray(data)) {
+    if (/following/i.test(name)) return add(following, data);
+    return add(followers, data);
+  }
+  if (data.relationships_following) return add(following, data.relationships_following);
+  if (data.relationships_followers) return add(followers, data.relationships_followers);
+  return 0;
+}
+function parseHTML(name, text) {
+  const base = name.split('/').pop().toLowerCase();
+  const target = /^following\.html$/.test(base) ? following : /^followers(_\d+)?\.html$/.test(base) ? followers : null;
+  if (!target) return 0;
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  let n = 0;
+  doc.querySelectorAll('a[href*="instagram.com"]').forEach(a => {
+    const u = (userFromHref(a.getAttribute('href')) || a.textContent).trim().toLowerCase();
+    if (u && /^[a-z0-9._]+$/.test(u)) { target.set(u, target.get(u) || 0); n++; }
+  });
+  return n;
+}
+const relevant = n => {
+  const b = n.split('/').pop().toLowerCase();
+  return /^followers(_\d+)?\.(json|html)$/.test(b) || /^following\.(json|html)$/.test(b);
+};
+async function handleText(name, text) {
+  return /\.json$/i.test(name) ? parseJSON(name, text) : /\.html?$/i.test(name) ? parseHTML(name, text) : 0;
+}
+
+async function handleFiles(files) {
+  status('Analyse en cours…');
+  let used = [];
+  try {
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) {
+        if (typeof JSZip === 'undefined') throw new Error('Lecture du .zip indisponible : décompresse-le et dépose les fichiers followers_1 et following.');
+        const zip = await JSZip.loadAsync(f);
+        for (const path of Object.keys(zip.files)) {
+          if (zip.files[path].dir || !relevant(path)) continue;
+          if (await handleText(path, await zip.files[path].async('string'))) used.push(path.split('/').pop());
+        }
+      } else {
+        if (await handleText(f.name, await f.text())) used.push(f.name);
+      }
+    }
+  } catch(e) { status('<span class="err">' + esc(e.message || 'Fichier illisible.') + '</span>'); return; }
+  if (!used.length) { status('<span class="err">Aucun fichier d\'abonnés ou d\'abonnements reconnu. Il faut <b>followers_1</b> (et suivants) et <b>following</b>, dans le dossier « connections/followers_and_following » de l\'export.</span>'); return; }
+  const miss = !followers.size ? 'tes abonnés (followers_1)' : !following.size ? 'tes abonnements (following)' : '';
+  status('Fichiers lus : <b>' + esc([...new Set(used)].join(', ')) + '</b> · ' + followers.size + ' abonnés, ' + following.size + ' abonnements.' + (miss ? ' <span class="err">Il manque ' + miss + ' : ajoute ce fichier.</span>' : ''));
+  if (miss) return;
+  compute();
+}
+
+function compute() {
+  sets.notBack = [...following.keys()].filter(u => !followers.has(u));
+  sets.fans = [...followers.keys()].filter(u => !following.has(u));
+  sets.mutual = [...following.keys()].filter(u => followers.has(u));
+  for (const k in sets) $('#c-' + k).textContent = sets[k].length.toLocaleString('fr-FR');
+  $('#res').classList.remove('hide'); $('#reset').classList.remove('hide');
+  render();
+}
+
+const hue = u => { let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const fmt = t => t ? new Date(t * 1000).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) : '';
+
+function currentList() {
+  const q = $('#q').value.trim().toLowerCase(), s = $('#sort').value;
+  const map = cur === 'fans' ? followers : following;
+  let arr = (sets[cur] || []).filter(u => !q || u.includes(q)).filter(u => !(hideDone && done[u]));
+  if (s === 'az') arr.sort((a, b) => a.localeCompare(b));
+  else arr.sort((a, b) => s === 'new' ? (map.get(b) || 0) - (map.get(a) || 0) : (map.get(a) || 0) - (map.get(b) || 0));
+  return { arr, map };
+}
+
+function render() {
+  const { arr, map } = currentList();
+  const verb = cur === 'fans' ? 'Te suit depuis le ' : 'Suivi depuis le ';
+  $('#list').innerHTML = arr.length ? arr.map(u => {
+    const t = fmt(map.get(u)), e = esc(u);
+    return '<li class="' + (done[u] ? 'done' : '') + '"><span class="av" style="background:hsl(' + hue(u) + ' 55% 48%)">' + esc(u[0].toUpperCase()) + '</span>' +
+      '<span class="who"><a href="https://www.instagram.com/' + encodeURIComponent(u) + '/" target="_blank" rel="noopener">@' + e + '</a>' + (t ? '<small>' + verb + t + '</small>' : '') + '</span>' +
+      (cur === 'notBack' ? '<label class="chk"><input type="checkbox" data-u="' + e + '"' + (done[u] ? ' checked' : '') + '> traité</label>' : '') + '</li>';
+  }).join('') : '<li class="empty">' + ((sets[cur] || []).length ? 'Aucun compte ne correspond.' : 'Personne dans cette liste.') + '</li>';
+  $('#note').textContent = arr.length + ' compte' + (arr.length > 1 ? 's' : '') + ' affiché' + (arr.length > 1 ? 's' : '') + (cur === 'notBack' ? ' · coche « traité » quand tu t\'es désabonné, c\'est mémorisé dans ce navigateur.' : '');
+  $('#hideDone').classList.toggle('hide', cur !== 'notBack');
+}
+
+function status(h) { $('#status').innerHTML = h; }
+
+/* ---- Listes d'extension : CSV / JSON / texte ---- */
+const clean = s => { s = String(s || '').trim().replace(/^["']|["']$/g, '').trim(); const h = userFromHref(s); if (h) s = h; s = s.replace(/^@/, '').toLowerCase(); return /^[a-z0-9._]{1,30}$/.test(s) ? s : ''; };
+function splitLine(line, d) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) { const c = line[i];
+    if (c === '"') { if (q && line[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (c === d && !q) { out.push(cur); cur = ''; } else cur += c; }
+  out.push(cur); return out;
+}
+function parseList(text) {
+  const m = new Map(); text = String(text || '').replace(/^﻿/, '').trim(); if (!text) return m;
+  if (/^[\[{]/.test(text)) { try {
+    let d = JSON.parse(text);
+    if (!Array.isArray(d)) d = d.relationships_following || d.relationships_followers || d.users || d.data || d.followers || d.following || Object.values(d).find(Array.isArray) || [];
+    for (const e of d) {
+      if (typeof e === 'string') { const u = clean(e); if (u) m.set(u, 0); continue; }
+      if (e && e.string_list_data) { const r = entryUser(e); if (r.u) m.set(r.u, r.t); continue; }
+      const u = clean(e && (e.username || e.userName || e.user_name || e.login || e.handle || e.pseudo || e.profile_url || e.url || e.href));
+      if (u) m.set(u, 0);
+    }
+    return m; } catch(e) {} }
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const first = lines[0];
+  const d = ['\t', ';', ','].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0];
+  const delim = d[1] > 1 ? d[0] : null;
+  if (!delim) { for (const l of lines) { const u = clean(l); if (u) m.set(u, 0); } return m; }
+  const head = splitLine(first, delim).map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+  let col = head.findIndex(h => /^(user ?name|username|user_name|login|handle|pseudo|nom d.utilisateur|identifiant|account)$/.test(h));
+  if (col < 0) col = head.findIndex(h => /user|pseudo|login|handle/.test(h));
+  if (col < 0) col = head.findIndex(h => /url|lien|link|profil/.test(h));
+  const hasHead = col >= 0 || !clean(splitLine(first, delim)[0]);
+  if (col < 0) {
+    const rows = lines.slice(hasHead ? 1 : 0, 30).map(l => splitLine(l, delim));
+    let best = 0, bestN = -1;
+    for (let i = 0; i < (rows[0] || []).length; i++) { const n = rows.filter(r => clean(r[i])).length; if (n > bestN) { best = i; bestN = n; } }
+    col = best;
+  }
+  for (const l of lines.slice(hasHead ? 1 : 0)) { const u = clean(splitLine(l, delim)[col]); if (u) m.set(u, 0); }
+  return m;
+}
+function sideSetup(k) {
+  const drop = $('#drop' + k), inp = $('#file' + k), ta = $('#txt' + k), info = $('#info' + k);
+  const upd = () => { const n = parseList(ta.value).size; info.textContent = ta.value.trim() ? n.toLocaleString('fr-FR') + ' comptes détectés' : ''; };
+  const load = async f => { ta.value = await f.text(); info.dataset.f = f.name; upd(); info.textContent += ' · ' + f.name; };
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+  inp.addEventListener('change', e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value = ''; });
+  ta.addEventListener('input', upd);
+}
+sideSetup('A'); sideSetup('B');
+$('#cmp').addEventListener('click', () => {
+  followers = parseList($('#txtA').value); following = parseList($('#txtB').value);
+  if (!followers.size || !following.size) { status('<span class="err">Il manque ' + (!followers.size ? 'la liste de tes abonnés' : 'la liste de tes abonnements') + ', ou aucun pseudo n\'y a été reconnu.</span>'); return; }
+  status(followers.size.toLocaleString('fr-FR') + ' abonnés, ' + following.size.toLocaleString('fr-FR') + ' abonnements comparés.');
+  compute();
+});
+
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFiles([...e.dataTransfer.files]); });
+$('#file').addEventListener('change', e => { if (e.target.files.length) handleFiles([...e.target.files]); e.target.value = ''; });
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  cur = b.dataset.k;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
+  render();
+}));
+$('#q').addEventListener('input', render);
+$('#sort').addEventListener('change', render);
+$('#hideDone').addEventListener('click', e => { hideDone = !hideDone; e.target.setAttribute('aria-pressed', hideDone); e.target.textContent = hideDone ? 'Afficher les cochés' : 'Masquer les cochés'; render(); });
+$('#list').addEventListener('change', e => {
+  const u = e.target.dataset && e.target.dataset.u; if (!u) return;
+  if (e.target.checked) done[u] = 1; else delete done[u];
+  saveDone(); render();
+});
+$('#copy').addEventListener('click', async e => {
+  const txt = currentList().arr.map(u => '@' + u).join('\n');
+  try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copié !'; }
+  catch(err) { e.target.textContent = 'Copie refusée'; }
+  setTimeout(() => e.target.textContent = 'Copier la liste', 1600);
+});
+$('#reset').addEventListener('click', () => {
+  followers = new Map(); following = new Map(); sets = {};
+  $('#res').classList.add('hide'); $('#reset').classList.add('hide'); status('');
+});
+$('#demo').addEventListener('click', () => {
+  followers = new Map(); following = new Map();
+  const now = Math.floor(Date.now() / 1000), d = 86400;
+  const fing = ['boulangerie_annecy','lac_annecy_photo','marie.dupont','thomas_rando','cisco_fr','alpes_trail','julie.mtn','resto_le_vieux_port','sam.design','geneve_events','nico_velo','fortinet'];
+  const fers = ['marie.dupont','thomas_rando','julie.mtn','sam.design','nico_velo','lea_crochet','karim.photo'];
+  fing.forEach((u, i) => following.set(u, now - (i * 37 + 5) * d));
+  fers.forEach((u, i) => followers.set(u, now - (i * 21 + 3) * d));
+  status('Exemple chargé (comptes fictifs) · ' + followers.size + ' abonnés, ' + following.size + ' abonnements.');
+  compute();
+});
+}
+</script>
+</body>
+</html>
